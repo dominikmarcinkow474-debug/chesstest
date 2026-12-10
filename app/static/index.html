@@ -16,7 +16,7 @@
 
   <title>Chess Best Move</title>
 
-  <link rel="stylesheet" href="/static/style.css?v=13">
+  <link rel="stylesheet" href="/static/style.css?v=14">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 </head>
@@ -38,8 +38,8 @@
       STOCKFISH ANALYSIS
     </button>
 
-    <button id="bot-mode" class="mode-button">
-      GEGEN BOT SPIELEN
+    <button id="guided-mode" class="mode-button">
+      STOCKFISH 83–90 %
     </button>
   </div>
 
@@ -86,16 +86,7 @@
 
   </section>
 
-  <section id="bot-panel" class="side-panel" hidden>
-    <h2>SPIEL GEGEN STOCKFISH</h2>
-    <div id="bot-result" class="result-box">
-      Du spielst Weiß. Stockfish spielt Schwarz.
-    </div>
-    <p class="info-text">
-      Spiele deine weißen Züge selbst. Nach jedem Zug antwortet der Bot automatisch.
-      Dieses Spiel läuft nur auf Chess Best Move und ist nicht mit Chess.com verbunden.
-    </p>
-  </section>
+
 
   <section id="analysis-panel" class="side-panel" hidden>
 
@@ -108,7 +99,7 @@
 
     <div id="result" class="result-box" hidden></div>
 
-    <p class="info-text">Der beste Zug wird markiert. Du entscheidest selbst und führst jeden Zug manuell aus.</p>
+    <p class="info-text">Der beste Zug wird markiert. Du entscheidest selbst und führst jeden Zug manuell aus. Im Modus „Stockfish 83–90 %“ werden auch nahe Alternativen gewählt, statt immer nur den absoluten Spitzenzug anzuzeigen. Der Prozentbereich ist eine ungefähre Trainingsausrichtung, keine garantierte Genauigkeit.</p>
 
   </section>
 
@@ -116,7 +107,7 @@
 
 <footer>CHESS BEST MOVE</footer>
 
-<script src="/static/app.js?v=13"></script>
+<script src="/static/app.js?v=14"></script>
 
 </body>
 </html>
