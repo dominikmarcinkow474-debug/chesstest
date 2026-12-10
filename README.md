@@ -173,3 +173,13 @@ Partiegenauigkeit; diese hängt von Stellung, Spielverlauf und Bewertungsmethode
 ## Bot-Trainingsstärke
 
 Im Modus „Gegen Bot spielen“ nutzt der Gegner Stockfish, wählt aber nicht starr jeden dritten Zug einen schwächeren Zug. Er vergleicht mehrere Kandidaten und wählt gelegentlich eine gute Alternative, deren Engine-Bewertung nur begrenzt hinter dem besten Zug liegt. Das macht den Gegner weniger perfekt und besser für Training geeignet. Eine bestimmte Spieler- oder Bot-Genauigkeit (z. B. 83–90 %) kann nicht garantiert werden, da Genauigkeitswerte je nach Bewertungsformel, Stellung und gespielten Zügen variieren.
+
+
+## Stockfish-Trainingsmodus (83–90 % Zielbereich)
+
+Der dritte Modus „STOCKFISH 83–90 %“ ersetzt das frühere automatische Bot-Spiel.
+Wie in der normalen Stockfish-Analyse werden Züge auf dem Brett eingegeben und die
+Engine zeigt einen vorgeschlagenen Zug an; sie führt ihn nicht selbst aus. Für diesen
+Modus werden mehrere Stockfish-Kandidaten verglichen und gelegentlich eine nahe
+Alternative zum Spitzenzug ausgewählt. Die Prozentangabe ist eine ungefähre
+Trainingsausrichtung und keine garantierte oder direkt berechnete Genauigkeit.
