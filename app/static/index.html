@@ -16,7 +16,7 @@
 
   <title>Chess Best Move</title>
 
-  <link rel="stylesheet" href="/static/style.css?v=10">
+  <link rel="stylesheet" href="/static/style.css?v=13">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 </head>
@@ -36,6 +36,10 @@
 
     <button id="stockfish-mode" class="mode-button">
       STOCKFISH ANALYSIS
+    </button>
+
+    <button id="bot-mode" class="mode-button">
+      GEGEN BOT SPIELEN
     </button>
   </div>
 
@@ -82,43 +86,37 @@
 
   </section>
 
+  <section id="bot-panel" class="side-panel" hidden>
+    <h2>SPIEL GEGEN STOCKFISH</h2>
+    <div id="bot-result" class="result-box">
+      Du spielst Weiß. Stockfish spielt Schwarz.
+    </div>
+    <p class="info-text">
+      Spiele deine weißen Züge selbst. Nach jedem Zug antwortet der Bot automatisch.
+      Dieses Spiel läuft nur auf Chess Best Move und ist nicht mit Chess.com verbunden.
+    </p>
+  </section>
+
   <section id="analysis-panel" class="side-panel" hidden>
 
     <h2>STOCKFISH ANALYSE</h2>
 
     <button id="analyze" class="main-button">
-      BESTEN ZUG FINDEN
+      ERNEUT ANALYSIEREN
     </button>
 
-    <button id="play-best" class="play-button" disabled>
-      BESTEN ZUG SPIELEN
-    </button>
 
     <div id="result" class="result-box" hidden></div>
+
+    <p class="info-text">Der beste Zug wird markiert. Du entscheidest selbst und führst jeden Zug manuell aus.</p>
 
   </section>
 
 </main>
 
-<div id="ad-overlay" class="ad-overlay" hidden>
-  <div class="ad-window">
-
-    <span class="ad-label">WERBUNG</span>
-
-    <h2>Anzeige</h2>
-
-    <p>Hier kann deine Werbeanzeige erscheinen.</p>
-
-    <button id="close-ad" class="main-button">
-      WEITER ZUM SPIEL
-    </button>
-
-  </div>
-</div>
-
 <footer>CHESS BEST MOVE</footer>
 
-<script src="/static/app.js?v=10"></script>
+<script src="/static/app.js?v=13"></script>
 
 </body>
 </html>

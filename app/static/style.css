@@ -385,3 +385,23 @@ footer {
     align-self: start;
   }
 }
+
+/* Kleine Bildschirme: Brett und Bedienung bleiben gut antippbar. */
+@media (max-width: 760px) {
+  body { padding: 8px; }
+  header { margin-bottom: 14px; padding: 14px 4px; }
+  main { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mode-switch { gap: 6px; }
+  .mode-button { min-height: 46px; padding: 10px 6px; font-size: 11px; }
+  .game-panel, .side-panel { padding: 12px; }
+  #board { width: min(100%, 560px); border-width: 3px; }
+  .board-controls button { flex: 1 1 28%; min-width: 0; padding: 12px 7px; }
+}
+
+
+/* Drei Modi passen auch auf schmale Displays. */
+.mode-switch { flex-wrap: wrap; }
+.mode-button { min-width: 130px; }
+@media (max-width: 600px) {
+  .mode-button { flex: 1 1 30%; min-width: 0; }
+}

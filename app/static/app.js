@@ -14,17 +14,17 @@ const resultElement = document.getElementById("result");
 const popularResult = document.getElementById("popular-result");
 
 const analyzeButton = document.getElementById("analyze");
-const playButton = document.getElementById("play-best");
 
 const trainingButton = document.getElementById("training-mode");
 const stockfishButton = document.getElementById("stockfish-mode");
+const botButton = document.getElementById("bot-mode");
 
 const trainingPanel = document.getElementById("training-panel");
 const analysisPanel = document.getElementById("analysis-panel");
+const botPanel = document.getElementById("bot-panel");
+const botResult = document.getElementById("bot-result");
 const modeDescription = document.getElementById("mode-description");
 
-const adOverlay = document.getElementById("ad-overlay");
-const closeAdButton = document.getElementById("close-ad");
 
 const pieces = {
   wk: "♔", wq: "♕", wr: "♖",
@@ -42,6 +42,7 @@ let lastMove = null;
 let dragFrom = null;
 let suppressClick = false;
 let currentMode = "training";
+let botThinking = false;
 let popularRequestNumber = 0;
 let stockfishRequestNumber = 0;
 
@@ -132,7 +133,6 @@ function getMoveList() {
 
 function clearBestMove() {
   bestMove = null;
-  playButton.disabled = true;
 }
 
 
@@ -154,12 +154,17 @@ function selectMode(mode) {
   stockfishRequestNumber++;
 
   const training = mode === "training";
+  const analysis = mode === "stockfish";
+  const bot = mode === "bot";
 
   trainingButton.classList.toggle("active", training);
-  stockfishButton.classList.toggle("active", !training);
+  stockfishButton.classList.toggle("active", analysis);
+  botButton.classList.toggle("active", bot);
 
   trainingPanel.hidden = !training;
-  analysisPanel.hidden = training;
+  analysisPanel.hidden = !analysis;
+  botPanel.hidden = !bot;
+  botThinking = false;
 
   clearBestMove();
   clearPopularMove();
@@ -170,17 +175,21 @@ function selectMode(mode) {
       "Vergleiche deine Züge mit historischen Schachpartien.";
 
     updatePopularMove();
-  } else {
+  } else if (analysis) {
     modeDescription.textContent =
       "Stockfish analysiert automatisch nach jedem Zug.";
-
     popularRequestNumber++;
+  } else {
+    modeDescription.textContent =
+      "Du spielst Weiß. Stockfish spielt Schwarz und antwortet automatisch.";
+    popularRequestNumber++;
+    botResult.textContent = "Du spielst Weiß. Mache deinen ersten Zug.";
   }
 
   renderBoard();
 
-  // Stockfish direkt beim Öffnen analysieren lassen.
-  if (!training) {
+  // Stockfish analysiert beim Öffnen des Analysemodus.
+  if (analysis) {
     updateStockfishAnalysis();
   }
 }
@@ -243,14 +252,24 @@ async function updatePopularMove() {
       san: data.san
     };
 
-    popularResult.innerHTML =
-      "<strong>HÄUFIGSTER HISTORISCHER ZUG: " +
-      data.san +
-      "</strong><br><br>" +
-      "Von: " + data.uci.slice(0, 2) +
-      "<br>Nach: " + data.uci.slice(2, 4) +
-      "<br><br>Historische Partien: " +
-      Number(data.games).toLocaleString("de-DE");
+    if (data.source === "stockfish") {
+      popularResult.innerHTML =
+        "<strong>STOCKFISH-TRAININGSVORSCHLAG: " +
+        data.san +
+        "</strong><br><br>" +
+        "Von: " + data.uci.slice(0, 2) +
+        "<br>Nach: " + data.uci.slice(2, 4) +
+        "<br><br><span class='muted'>Keine Eröffnungsdaten verfügbar – Stockfish zeigt einen guten Zug.</span>";
+    } else {
+      popularResult.innerHTML =
+        "<strong>HÄUFIGSTER HISTORISCHER ZUG: " +
+        data.san +
+        "</strong><br><br>" +
+        "Von: " + data.uci.slice(0, 2) +
+        "<br>Nach: " + data.uci.slice(2, 4) +
+        "<br><br>Historische Partien: " +
+        Number(data.games).toLocaleString("de-DE");
+    }
 
     renderBoard();
 
@@ -292,7 +311,6 @@ async function updateStockfishAnalysis() {
   }
 
   analyzeButton.disabled = true;
-  playButton.disabled = true;
 
   resultElement.textContent = "Stockfish analysiert ...";
 
@@ -371,7 +389,6 @@ async function updateStockfishAnalysis() {
         (data.evaluation / 100).toFixed(2);
     }
 
-    playButton.disabled = false;
 
   } catch (error) {
     if (
@@ -392,10 +409,67 @@ async function updateStockfishAnalysis() {
 }
 
 
+async function playBotReply() {
+  if (currentMode !== "bot" || game.turn() !== "b" || game.game_over()) {
+    return;
+  }
+
+  botThinking = true;
+  botResult.textContent = "Stockfish überlegt ...";
+  renderBoard();
+
+  try {
+    const response = await fetch("/api/bot-move", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        moves: getMoveList(),
+        time_limit: 0.6
+      })
+    });
+    const data = await response.json();
+
+    if (currentMode !== "bot" || game.turn() !== "b") return;
+    if (!response.ok) throw new Error(data.detail || "Bot-Zug fehlgeschlagen");
+
+    const uci = data.move;
+    if (!uci || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+      throw new Error("Ungültiger Zug vom Bot.");
+    }
+
+    const move = game.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci[4] || "q"
+    });
+    if (!move) throw new Error("Der Bot hat einen ungültigen Zug geliefert.");
+
+    lastMove = { from: move.from, to: move.to };
+    const botStrengthNote = data.style === "lockerer"
+      ? " (diesmal ein etwas lockererer Zug)"
+      : "";
+    botResult.textContent = game.game_over()
+      ? "Partie beendet. Der Bot spielte: " + move.san + botStrengthNote
+      : "Stockfish spielte: " + move.san + botStrengthNote + ". Du bist wieder am Zug.";
+    renderBoard();
+  } catch (error) {
+    botResult.textContent = "Bot-Fehler: " + error.message;
+  } finally {
+    botThinking = false;
+    renderBoard();
+  }
+}
+
+
 function selectSquare(square) {
   const piece = game.get(square);
 
-  if (!piece || piece.color !== game.turn()) {
+  if (
+    botThinking ||
+    !piece ||
+    piece.color !== game.turn() ||
+    (currentMode === "bot" && piece.color !== "w")
+  ) {
     return false;
   }
 
@@ -439,8 +513,10 @@ function makeMove(from, to) {
 
   if (currentMode === "training") {
     updatePopularMove();
-  } else {
+  } else if (currentMode === "stockfish") {
     updateStockfishAnalysis();
+  } else {
+    playBotReply();
   }
 
   return true;
@@ -457,7 +533,8 @@ boardElement.addEventListener("pointerdown", event => {
   const square = squareElement.dataset.square;
   const piece = game.get(square);
 
-  if (piece && piece.color === game.turn()) {
+  if (!botThinking && piece && piece.color === game.turn() &&
+      !(currentMode === "bot" && piece.color !== "w")) {
     dragFrom = square;
   }
 });
@@ -540,6 +617,9 @@ document.getElementById("flip").addEventListener("click", () => {
 
 document.getElementById("undo").addEventListener("click", () => {
   if (!game.undo()) return;
+  if (currentMode === "bot" && game.turn() === "b") {
+    game.undo();
+  }
 
   lastMove = null;
 
@@ -553,13 +633,15 @@ document.getElementById("undo").addEventListener("click", () => {
 
   if (currentMode === "training") {
     updatePopularMove();
-  } else {
+  } else if (currentMode === "stockfish") {
     updateStockfishAnalysis();
+  } else {
+    botResult.textContent = "Zug zurückgenommen. Du bist am Zug.";
   }
 });
 
 
-// NEUES SPIEL – WERBUNG BEI JEDEM KLICK
+// NEUES SPIEL
 
 document.getElementById("reset").addEventListener("click", () => {
   game.reset();
@@ -576,19 +658,11 @@ document.getElementById("reset").addEventListener("click", () => {
 
   if (currentMode === "training") {
     updatePopularMove();
-  } else {
+  } else if (currentMode === "stockfish") {
     updateStockfishAnalysis();
+  } else {
+    botResult.textContent = "Neues Spiel. Du spielst Weiß.";
   }
-
-  // Werbefenster bei jedem Klick auf "Neues Spiel" anzeigen.
-  adOverlay.hidden = false;
-});
-
-
-// WERBUNG SCHLIESSEN
-
-closeAdButton.addEventListener("click", () => {
-  adOverlay.hidden = true;
 });
 
 
@@ -613,34 +687,10 @@ analyzeButton.addEventListener("click", () => {
 });
 
 
-// BESTEN STOCKFISH-ZUG SPIELEN
+// GEGEN-BOT-MODUS
 
-playButton.addEventListener("click", () => {
-  if (!bestMove) return;
-
-  const move = game.move({
-    from: bestMove.from,
-    to: bestMove.to,
-    promotion: bestMove.promotion || "q"
-  });
-
-  if (!move) return;
-
-  lastMove = {
-    from: move.from,
-    to: move.to
-  };
-
-  clearSelection();
-  clearBestMove();
-
-  resultElement.hidden = false;
-  resultElement.textContent =
-    "Bester Zug ausgeführt: " + move.san;
-
-  renderBoard();
-
-  updateStockfishAnalysis();
+botButton.addEventListener("click", () => {
+  selectMode("bot");
 });
 
 
