@@ -4,9 +4,9 @@ services:
     name: cart3r-jailbreak-chess
     runtime: docker
     plan: free
-    healthCheckPath: /api/health
+    healthCheckPath: /health
     envVars:
-      - key: STOCKFISH_EXECUTABLE
+      - key: STOCKFISH_PATH
         value: /usr/games/stockfish
 
       - key: ENGINE_DEPTH
@@ -14,3 +14,9 @@ services:
 
       - key: ENGINE_THREADS
         value: "1"
+
+      - key: ENGINE_HASH
+        value: "96"
+
+      - key: ENGINE_TIME_LIMIT
+        value: "0.3"

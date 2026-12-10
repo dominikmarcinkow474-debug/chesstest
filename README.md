@@ -1,6 +1,6 @@
 # Chess Best Move
 
-Eine Web-App mit interaktivem Schachbrett. Züge können per Drag-and-drop gespielt oder als PGN/SAN eingegeben werden. Der Button **Besten Zug anzeigen** sendet die Zugfolge an eine FastAPI-API, validiert die Stellung und lässt Stockfish den stärksten Zug berechnen.
+Eine Web-App mit interaktivem Schachbrett. Züge können per Drag-and-drop gespielt oder als PGN/SAN eingegeben werden. Im Modus **Stockfish Analysis** wird die aktuelle Stellung automatisch beim Öffnen sowie nach jedem Zug analysiert. Der beste Zug wird auf dem Brett markiert; die App führt ihn nicht automatisch aus. Du entscheidest selbst, welchen Zug du spielst.
 
 ## Architektur
 
@@ -42,19 +42,21 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Falls Stockfish nicht im PATH liegt, setze `STOCKFISH_EXECUTABLE` auf den vollständigen Pfad zur Engine.
+Falls Stockfish nicht im PATH liegt, setze `STOCKFISH_PATH` oder `STOCKFISH_EXECUTABLE` auf den vollständigen Pfad zur Engine.
 
 Optionale Einstellungen:
 - `ENGINE_DEPTH=18`: Suchtiefe; höhere Werte brauchen deutlich mehr Zeit.
-- `ENGINE_THREADS=2`: Anzahl der Engine-Threads.
+- `ENGINE_THREADS=1`: Anzahl der Engine-Threads.
+- `ENGINE_TIME_LIMIT=0.3`: Analysezeit pro Stellung in Sekunden (0,1 bis 2,0).
+- `ENGINE_HASH=96`: Stockfish-Hash in MB.
 - `STOCKFISH_EXECUTABLE`: Pfad zur Stockfish-Binärdatei.
 
 ## Bedienung
 
 1. Züge auf dem Brett ziehen oder im PGN-Feld eingeben, z. B. `1. e4 e5 2. Nf3 Nc6`.
 2. **Zugfolge laden** anklicken, wenn PGN eingegeben wurde.
-3. **Besten Zug anzeigen** anklicken.
-4. Die API liefert den Zug in SAN und UCI, eine Stellungsbewertung, Suchtiefe und Hauptvariante.
+3. **Stockfish Analysis** öffnen.
+4. Nach jeder Stellung erscheint automatisch ein markierter Zugvorschlag. Du führst Züge selbst aus; es gibt keine automatische Zugausführung.
 
 Promotionen werden im Brett standardmäßig zur Dame ausgeführt. Die Engine bewertet aus Sicht der Seite am Zug.
 
@@ -138,6 +140,31 @@ Das Repository enthält eine `render.yaml`-Blueprint-Datei und ein Dockerfile.
 4. Render baut das Docker-Image (inklusive Stockfish) und startet den Web-Service.
 5. Nach erfolgreichem Deploy die von Render angezeigte `https://…onrender.com`-Adresse öffnen.
 
-Der Health-Check läuft über `/api/health`. Bei einem kostenlosen Render-Service kann der Dienst nach Inaktivität einschlafen; der erste Aufruf danach kann etwas länger dauern. Die Engine-Tiefe ist für den kostenlosen Betrieb auf 16 und einen Thread eingestellt. Für stärkere Analysen kann `ENGINE_DEPTH` in den Render-Environment-Variablen erhöht werden, sofern ausreichend CPU-Leistung vorhanden ist.
+Der Health-Check läuft über `/health` (zusätzlich ist `/api/health` verfügbar). Bei einem kostenlosen Render-Service kann der Dienst nach Inaktivität einschlafen; der erste Aufruf danach kann etwas länger dauern. Die Engine-Tiefe ist für den kostenlosen Betrieb auf 16 und einen Thread eingestellt. Für stärkere Analysen kann `ENGINE_DEPTH` in den Render-Environment-Variablen erhöht werden, sofern ausreichend CPU-Leistung vorhanden ist.
 
 **Wichtig:** Ich kann den Render-Service nicht direkt in deinem Konto veröffentlichen oder eine Live-URL erzeugen. Dafür muss das Repository in deinem GitHub-Konto liegen und Render muss den Blueprint deployen.
+
+
+## Spiel gegen den Bot
+
+Im Modus **GEGEN BOT SPIELEN** spielst du Weiß und Stockfish antwortet automatisch
+mit Schwarz. Das ist ein eigenständiges Spiel innerhalb dieser Website und keine
+Verbindung zu Chess.com.
+
+## API-Schlüssel
+
+Für Stockfish wird kein API-Schlüssel benötigt. Die Abfrage der Lichess-Opening-
+Explorer-Daten erfolgt öffentlich ohne persönlichen Lichess-Token. Die öffentliche
+Schnittstelle kann eigene Anfragelimits haben.
+
+
+## Human Training und Bot-Spiel
+
+Human Training versucht zuerst, die öffentlichen Lichess-Eröffnungsdaten ohne persönlichen
+API-Key zu laden. Falls diese Daten nicht erreichbar sind, zeigt die App stattdessen einen
+klar gekennzeichneten Stockfish-Trainingsvorschlag. Das ist kein historischer Popularitätswert.
+
+Der Bot verwendet Stockfish. Er spielt normalerweise den besten gefundenen Zug und wählt
+in einem wiederkehrenden Rhythmus gelegentlich die drittbeste von Stockfish gefundene
+Alternative. Das macht ihn weniger perfekt, garantiert aber keine bestimmte Chess.com-
+Partiegenauigkeit; diese hängt von Stellung, Spielverlauf und Bewertungsmethode ab.
