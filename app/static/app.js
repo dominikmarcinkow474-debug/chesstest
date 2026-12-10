@@ -445,8 +445,8 @@ async function playBotReply() {
     if (!move) throw new Error("Der Bot hat einen ungültigen Zug geliefert.");
 
     lastMove = { from: move.from, to: move.to };
-    const botStrengthNote = data.style === "lockerer"
-      ? " (diesmal ein etwas lockererer Zug)"
+    const botStrengthNote = data.style === "ausgewogen"
+      ? " (ausgewogener Trainingszug)"
       : "";
     botResult.textContent = game.game_over()
       ? "Partie beendet. Der Bot spielte: " + move.san + botStrengthNote
