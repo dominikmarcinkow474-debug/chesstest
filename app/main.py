@@ -126,9 +126,9 @@ def create_app(engine=None) -> FastAPI:
         except Exception as error:
             raise HTTPException(status_code=500, detail=f"Fehler bei der Stockfish-Analyse: {error}")
 
-    @application.post("/api/bot-move")
-    async def bot_move(request: MoveRequest):
-        """Stockfish bot with a small, controlled amount of weaker choices."""
+    @application.post("/api/analyze-training")
+    async def analyze_training(request: MoveRequest):
+        """Stockfish training hint: prefer a strong move, but allow a small evaluation loss."""
         board = create_board(request.moves)
         if board.is_game_over():
             raise HTTPException(status_code=409, detail="Die Partie ist bereits beendet.")
@@ -140,64 +140,70 @@ def create_app(engine=None) -> FastAPI:
                         status_code=503,
                         detail=chess_engine.error or "Stockfish ist momentan nicht bereit.",
                     )
-                chess_engine.new_request()
-                # Mehrere Stockfish-Alternativen vergleichen und die Bot-Stärke
-                # über den Bewertungsverlust statt über einen starren Zugrhythmus steuern.
+                request_id = chess_engine.new_request()
                 candidates = await asyncio.to_thread(
-                    chess_engine.analyze_candidates, board, max(request.time_limit, 0.6), 8
+                    chess_engine.analyze_candidates,
+                    board,
+                    max(request.time_limit, 0.6),
+                    8,
                 )
                 if not candidates:
                     raise RuntimeError("Stockfish hat keine Kandidaten geliefert.")
 
                 best_score = candidates[0].get("score")
                 if best_score is not None:
-                    # Der Bot wählt normalerweise einen Zug innerhalb von 40–160
-                    # Centipawns des besten Zuges. So spielt er menschlicher,
-                    # ohne absichtlich regelmäßig grobe Fehler einzubauen.
-                    allowed_loss = random.choice([40, 60, 80, 100, 120, 140, 160])
-                    playable = [
-                        candidate for candidate in candidates
-                        if candidate.get("score") is not None
-                        and best_score - candidate["score"] <= allowed_loss
+                    # Small centipawn loss keeps suggestions close to the top move.
+                    # This is a training-strength approximation, not an accuracy formula.
+                    max_loss = random.choice([25, 35, 45, 55, 65, 75])
+                    eligible = [
+                        item for item in candidates
+                        if item.get("score") is not None
+                        and best_score - item["score"] <= max_loss
                     ]
-                    if not playable:
-                        playable = candidates[:1]
-                    # Gute Alternativen werden bevorzugt, aber nicht immer der
-                    # Engine-Spitzenzug gewählt.
-                    weights = [max(1, 7 - index) for index in range(len(playable))]
-                    chosen = random.choices(playable, weights=weights, k=1)[0]
+                    if not eligible:
+                        eligible = candidates[:1]
+                    # Mostly choose the best candidate, sometimes a close alternative.
+                    weights = [max(1, 8 - index * 2) for index in range(len(eligible))]
+                    chosen = random.choices(eligible, weights=weights, k=1)[0]
                 else:
-                    chosen = random.choice(candidates[:min(3, len(candidates))])
-                style = "ausgewogen" if chosen["move"] != candidates[0]["move"] else "stark"
+                    chosen = candidates[0]
+
                 uci = chosen["move"]
                 evaluation = chosen.get("score")
                 depth = chosen.get("depth", 0)
+                style = "beste Alternative" if uci != candidates[0]["move"] else "starker Zug"
             else:
                 result = await asyncio.to_thread(chess_engine.best_move, board)
                 uci = result["best_move"]
                 evaluation = result.get("evaluation_cp", result.get("evaluation"))
                 depth = result.get("depth", 0)
-                style = "stark"
+                style = "starker Zug"
 
             move = chess.Move.from_uci(uci)
             if move not in board.legal_moves:
                 raise RuntimeError("Die Engine hat einen ungültigen Zug geliefert.")
 
             return {
-                "move": move.uci(),
-                "san": board.san(move),
+                "best_move": move.uci(),
+                "uci": move.uci(),
+                "best_move_san": board.san(move),
                 "evaluation": evaluation,
+                "evaluation_cp": evaluation,
                 "depth": depth,
-                "style": style,
+                "fen": board.fen(),
+                "turn": "white" if board.turn == chess.WHITE else "black",
+                "game_status": "in_progress",
+                "training_style": style,
+                "target_accuracy": "83–90 % (ungefähre Trainingsausrichtung)",
             }
         except HTTPException:
             raise
         except AnalysisSuperseded:
-            raise HTTPException(status_code=409, detail="Der Bot-Zug wurde durch eine neuere Stellung ersetzt.")
+            raise HTTPException(status_code=409, detail="Diese Analyse wurde durch eine neuere Stellung ersetzt.")
         except chess.engine.EngineError:
-            raise HTTPException(status_code=503, detail="Stockfish konnte keinen Bot-Zug berechnen.")
+            raise HTTPException(status_code=503, detail="Stockfish konnte die Stellung nicht analysieren.")
         except Exception as error:
-            raise HTTPException(status_code=500, detail=f"Fehler beim Bot-Zug: {error}")
+            raise HTTPException(status_code=500, detail=f"Fehler bei der Trainingsanalyse: {error}")
 
     @application.post("/api/popular-move")
     async def popular_move(request: MoveRequest):
