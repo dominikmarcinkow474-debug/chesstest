@@ -168,3 +168,8 @@ Der Bot verwendet Stockfish. Er spielt normalerweise den besten gefundenen Zug u
 in einem wiederkehrenden Rhythmus gelegentlich die drittbeste von Stockfish gefundene
 Alternative. Das macht ihn weniger perfekt, garantiert aber keine bestimmte Chess.com-
 Partiegenauigkeit; diese hängt von Stellung, Spielverlauf und Bewertungsmethode ab.
+
+
+## Bot-Trainingsstärke
+
+Im Modus „Gegen Bot spielen“ nutzt der Gegner Stockfish, wählt aber nicht starr jeden dritten Zug einen schwächeren Zug. Er vergleicht mehrere Kandidaten und wählt gelegentlich eine gute Alternative, deren Engine-Bewertung nur begrenzt hinter dem besten Zug liegt. Das macht den Gegner weniger perfekt und besser für Training geeignet. Eine bestimmte Spieler- oder Bot-Genauigkeit (z. B. 83–90 %) kann nicht garantiert werden, da Genauigkeitswerte je nach Bewertungsformel, Stellung und gespielten Zügen variieren.
