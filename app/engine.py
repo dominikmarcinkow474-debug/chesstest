@@ -106,7 +106,7 @@ class StockfishEngine:
             if not self.ready or self.engine is None:
                 raise RuntimeError("Stockfish ist nicht bereit.")
             limit = max(0.1, min(float(time_limit), 2.0))
-            count = max(1, min(int(multipv), 5))
+            count = max(1, min(int(multipv), 8))
             results = self.engine.analyse(
                 board,
                 chess.engine.Limit(time=limit),

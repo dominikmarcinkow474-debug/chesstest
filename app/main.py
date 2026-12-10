@@ -1,5 +1,6 @@
 import asyncio
 import os
+import random
 from contextlib import asynccontextmanager
 
 import chess
@@ -139,23 +140,35 @@ def create_app(engine=None) -> FastAPI:
                         status_code=503,
                         detail=chess_engine.error or "Stockfish ist momentan nicht bereit.",
                     )
-                request_id = chess_engine.new_request()
-                # Multipv liefert mehrere gute legale Alternativen.
+                chess_engine.new_request()
+                # Mehrere Stockfish-Alternativen vergleichen und die Bot-Stärke
+                # über den Bewertungsverlust statt über einen starren Zugrhythmus steuern.
                 candidates = await asyncio.to_thread(
-                    chess_engine.analyze_candidates, board, request.time_limit, 5
+                    chess_engine.analyze_candidates, board, max(request.time_limit, 0.6), 8
                 )
                 if not candidates:
                     raise RuntimeError("Stockfish hat keine Kandidaten geliefert.")
 
-                bot_move_count["count"] += 1
-                # Zwei Züge lang den besten Zug, danach bewusst eine schwächere,
-                # aber weiterhin von Stockfish gefundene Alternative wählen.
-                if bot_move_count["count"] % 3 == 0 and len(candidates) >= 3:
-                    chosen = candidates[2]
-                    style = "lockerer"
+                best_score = candidates[0].get("score")
+                if best_score is not None:
+                    # Der Bot wählt normalerweise einen Zug innerhalb von 40–160
+                    # Centipawns des besten Zuges. So spielt er menschlicher,
+                    # ohne absichtlich regelmäßig grobe Fehler einzubauen.
+                    allowed_loss = random.choice([40, 60, 80, 100, 120, 140, 160])
+                    playable = [
+                        candidate for candidate in candidates
+                        if candidate.get("score") is not None
+                        and best_score - candidate["score"] <= allowed_loss
+                    ]
+                    if not playable:
+                        playable = candidates[:1]
+                    # Gute Alternativen werden bevorzugt, aber nicht immer der
+                    # Engine-Spitzenzug gewählt.
+                    weights = [max(1, 7 - index) for index in range(len(playable))]
+                    chosen = random.choices(playable, weights=weights, k=1)[0]
                 else:
-                    chosen = candidates[0]
-                    style = "stark"
+                    chosen = random.choice(candidates[:min(3, len(candidates))])
+                style = "ausgewogen" if chosen["move"] != candidates[0]["move"] else "stark"
                 uci = chosen["move"]
                 evaluation = chosen.get("score")
                 depth = chosen.get("depth", 0)
